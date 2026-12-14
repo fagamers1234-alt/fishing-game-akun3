@@ -46,7 +46,7 @@ export function drawHud(ctx, s) {
   ctx.fillText(`🎣 Senja di Danau Kail`, 26, 42);
   ctx.font = '15px system-ui, sans-serif';
   ctx.fillStyle = COLORS.textDim;
-  ctx.fillText(`Hari 1  •  ⏱ ${mm}:${ss}`, 330, 41);
+  ctx.fillText(`Day 1  •  ⏱ ${mm}:${ss}`, 330, 41);
 
   // counters: catches, weight, coins, day value
   ctx.fillStyle = COLORS.hudPanel;
@@ -54,12 +54,22 @@ export function drawHud(ctx, s) {
   ctx.fill();
   ctx.font = 'bold 17px system-ui, sans-serif';
   ctx.fillStyle = COLORS.text;
-  ctx.fillText(`🐟 ${s.caughtCount} ekor`, 26, 97);
+  ctx.fillText(`🐟 ${s.caughtCount} fish`, 26, 97);
   ctx.fillText(`⚖ ${s.totalKg.toFixed(1)} kg`, 150, 97);
   ctx.fillStyle = COLORS.gold;
-  ctx.fillText(`🪙 ${s.coins} koin`, 290, 97);
+  ctx.fillText(`🪙 ${s.coins} coins`, 290, 97);
   ctx.fillStyle = COLORS.green;
-  ctx.fillText(`Hari ini: ${s.dayValue} koin`, 420, 97);
+  ctx.fillText(`Today: ${s.dayValue} coins`, 420, 97);
+
+  // perfect-hook combo badge
+  if (s.combo > 0) {
+    ctx.fillStyle = 'rgba(120, 40, 10, 0.85)';
+    roundRect(ctx, 590, 10, 210, 52, 12);
+    ctx.fill();
+    ctx.fillStyle = '#ffb347';
+    ctx.font = 'bold 20px system-ui, sans-serif';
+    ctx.fillText(`🔥 COMBO x${s.combo}`, 612, 43);
+  }
 
   // hint line
   ctx.font = '14px system-ui, sans-serif';
@@ -75,7 +85,7 @@ export function drawPowerMeter(ctx, power) {
   ctx.fillStyle = COLORS.text;
   ctx.font = 'bold 15px system-ui, sans-serif';
   ctx.textAlign = 'center';
-  ctx.fillText('KEKUATAN LEMPARAN — KLIK / SPASI', x + w / 2, y - 14);
+  ctx.fillText('CAST POWER — CLICK / SPACE', x + w / 2, y - 14);
   const g = ctx.createLinearGradient(x, 0, x + w, 0);
   g.addColorStop(0, '#7ddb8a');
   g.addColorStop(0.6, '#f6c453');
@@ -105,7 +115,7 @@ export function drawTensionMeter(ctx, tension, redSeconds) {
   ctx.fillStyle = COLORS.text;
   ctx.font = 'bold 15px system-ui, sans-serif';
   ctx.textAlign = 'center';
-  ctx.fillText('KETEGANGAN TALI — TAHAN KLIK / SPASI', x + w / 2, y - 14);
+  ctx.fillText('LINE TENSION — HOLD CLICK / SPACE', x + w / 2, y - 14);
   ctx.fillStyle = '#222a44';
   roundRect(ctx, x, y, w, h, 8);
   ctx.fill();
@@ -129,7 +139,7 @@ export function drawTensionMeter(ctx, tension, redSeconds) {
   if (redSeconds > 0.2) {
     ctx.fillStyle = COLORS.red;
     ctx.font = 'bold 15px system-ui, sans-serif';
-    ctx.fillText('TALI HAMPIR PUTUS — LEPAS SEBENTAR!', x + w / 2, y + 38);
+    ctx.fillText('LINE ABOUT TO SNAP — EASE OFF!', x + w / 2, y + 38);
   }
   ctx.textAlign = 'left';
 }
@@ -148,7 +158,7 @@ export function drawBiteAlert(ctx, t) {
   ctx.fillText('!', 0, 22);
   ctx.fillStyle = COLORS.text;
   ctx.font = 'bold 19px system-ui, sans-serif';
-  ctx.fillText('IKAN MENGGIGIT — KLIK SEKARANG!', 0, 48 - 14);
+  ctx.fillText('FISH BITING — CLICK NOW!', 0, 48 - 14);
   ctx.restore();
   ctx.textAlign = 'left';
 }
@@ -159,7 +169,7 @@ export function drawCatchCard(ctx, s, t) {
   const x = 390, y = 130, w = 500, h = 300;
   ctx.fillStyle = 'rgba(10, 14, 30, 0.55)';
   ctx.fillRect(0, 0, VIEW.width, VIEW.height);
-  panel(ctx, x, y, w, h, '🎉 TANGKAPAN BARU!');
+  panel(ctx, x, y, w, h, f.perfect ? '⚡ PERFECT HOOK — NEW CATCH!' : '🎉 NEW CATCH!');
   ctx.fillStyle = COLORS.gold;
   ctx.font = 'bold 34px system-ui, sans-serif';
   ctx.textAlign = 'center';
@@ -170,24 +180,24 @@ export function drawCatchCard(ctx, s, t) {
   drawFish(ctx, 640, y + 178, f, 1, t, 0.4);
   ctx.fillStyle = COLORS.text;
   ctx.font = 'bold 20px system-ui, sans-serif';
-  ctx.fillText(`⚖ ${f.kg.toFixed(2)} kg    🪙 ${f.value} koin`, 640, y + 238);
+  ctx.fillText(`⚖ ${f.kg.toFixed(2)} kg    🪙 ${f.value} coins${f.perfect ? `  (combo x${f.combo} bonus)` : ''}`, 640, y + 238);
   ctx.fillStyle = COLORS.textDim;
   ctx.font = '16px system-ui, sans-serif';
   ctx.fillText(`“${f.species.blurb}”`, 640, y + 266);
   ctx.fillStyle = COLORS.textDim;
   ctx.font = '14px system-ui, sans-serif';
-  ctx.fillText('Klik / Enter untuk lanjut  •  total tangkapan: ' + s.caughtCount + ' ekor', 640, y + 292 - 8);
+  ctx.fillText('Click / Enter to continue  •  total caught: ' + s.caughtCount + ' fish', 640, y + 292 - 8);
   ctx.textAlign = 'left';
 }
 
 export function drawLogPanel(ctx, s, x, y, w, h) {
-  panel(ctx, x, y, w, h, '📋 Log Harian');
+  panel(ctx, x, y, w, h, "📋 Today's Log");
   ctx.font = '15px system-ui, sans-serif';
   ctx.textAlign = 'left';
   let yy = y + 58;
   if (s.log.length === 0) {
     ctx.fillStyle = COLORS.textDim;
-    ctx.fillText('Belum ada tangkapan. Lempar kailmu!', x + 18, yy);
+    ctx.fillText('No catches yet. Cast your line!', x + 18, yy);
     return;
   }
   const shown = s.log.slice(-7);
@@ -196,7 +206,7 @@ export function drawLogPanel(ctx, s, x, y, w, h) {
     ctx.fillText(`${entry.name} — ${entry.kg.toFixed(2)} kg`, x + 18, yy);
     ctx.fillStyle = COLORS.gold;
     ctx.textAlign = 'right';
-    ctx.fillText(`+${entry.value} koin`, x + w - 18, yy);
+    ctx.fillText(`+${entry.value} coins`, x + w - 18, yy);
     ctx.textAlign = 'left';
     yy += 24;
   }
@@ -207,11 +217,11 @@ export function drawLogPanel(ctx, s, x, y, w, h) {
   ctx.stroke();
   ctx.fillStyle = COLORS.green;
   ctx.font = 'bold 17px system-ui, sans-serif';
-  ctx.fillText(`Nilai hari ini: ${s.dayValue} koin`, x + 18, y + h - 16);
+  ctx.fillText(`Today's value: ${s.dayValue} coins`, x + 18, y + h - 16);
 }
 
 export function drawShopPanel(ctx, s, x, y, w, h) {
-  panel(ctx, x, y, w, h, '🏪 Toko — Umpan & Peralatan');
+  panel(ctx, x, y, w, h, '🏪 Shop — Bait & Tackle');
   let yy = y + 58;
   for (const item of SHOP) {
     const lvl = s.upgrades[item.id] || 0;
@@ -232,11 +242,11 @@ export function drawShopPanel(ctx, s, x, y, w, h) {
     }
     ctx.fillStyle = COLORS.gold;
     ctx.textAlign = 'right';
-    ctx.fillText(maxed ? 'MAKS' : `${price} koin`, x + w - 18, yy);
+    ctx.fillText(maxed ? 'MAX' : `${price} coins`, x + w - 18, yy);
     ctx.textAlign = 'left';
     ctx.fillStyle = afford ? COLORS.green : COLORS.textDim;
     ctx.font = '14px system-ui, sans-serif';
-    ctx.fillText(maxed ? 'Sudah maksimal.' : (afford ? '✓ Bisa dibeli — tekan ' + item.key : 'Butuh ' + price + ' koin'), x + 18, yy + 20);
+    ctx.fillText(maxed ? 'Fully upgraded.' : (afford ? '✓ Affordable — press ' + item.key : 'Need ' + price + ' coins'), x + 18, yy + 20);
     ctx.fillStyle = COLORS.textDim;
     ctx.fillText(item.desc, x + 18, yy + 40);
     ctx.fillStyle = COLORS.gold;
@@ -250,7 +260,7 @@ export function drawShopPanel(ctx, s, x, y, w, h) {
   ctx.stroke();
   ctx.fillStyle = COLORS.text;
   ctx.font = 'bold 16px system-ui, sans-serif';
-  ctx.fillText(`Koinmu: ${s.coins}   •   [J] Jual semua tangkapan   •   [Esc] Tutup toko`, x + 18, y + h - 16);
+  ctx.fillText(`Your coins: ${s.coins}   •   [J] Sell all   •   [Esc] Close shop`, x + 18, y + h - 16);
 }
 
 export function drawMenu(ctx, t) {
@@ -262,14 +272,14 @@ export function drawMenu(ctx, t) {
   ctx.fillText('Senja di Danau Kail', 640, 190);
   ctx.fillStyle = COLORS.text;
   ctx.font = '20px system-ui, sans-serif';
-  ctx.fillText('Memancing santai di danau saat senja — lempar, tunggu, tarik, jual.', 640, 232);
+  ctx.fillText('Relaxed sunset lake fishing — cast, wait, hook, reel, sell.', 640, 232);
   ctx.fillStyle = COLORS.textDim;
   ctx.font = '17px system-ui, sans-serif';
-  ctx.fillText('Klik / Spasi: lempar & gulung  •  S: toko  •  M: suara  •  1/2/3: beli di toko', 640, 268);
+  ctx.fillText('Click / Space: cast & reel  •  S: shop  •  M: sound  •  1/2/3: buy in shop', 640, 268);
   const pulse = 0.75 + Math.sin(t * 3) * 0.25;
   ctx.fillStyle = `rgba(246, 196, 83, ${pulse})`;
   ctx.font = 'bold 24px system-ui, sans-serif';
-  ctx.fillText('— KLIK UNTUK MULAI —', 640, 330);
+  ctx.fillText('— CLICK TO START —', 640, 330);
   ctx.textAlign = 'left';
   // species strip
   ctx.fillStyle = COLORS.hudPanel;
@@ -278,11 +288,11 @@ export function drawMenu(ctx, t) {
   ctx.fillStyle = COLORS.text;
   ctx.font = 'bold 16px system-ui, sans-serif';
   ctx.textAlign = 'center';
-  ctx.fillText('Enam ikan menunggu di danau — dari Lele sampai Raja Danau yang legendaris', 640, 408);
+  ctx.fillText('Six fish wait in the lake — from Catfish to the legendary Lake King', 640, 408);
   ctx.font = '15px system-ui, sans-serif';
   ctx.fillStyle = COLORS.textDim;
-  ctx.fillText('Lele • Nila • Gabus • Mas Koki • Koi Emas • Raja Danau', 640, 438);
-  ctx.fillText('Makin jauh lemparanmu dan makin larut harinya, makin langka ikannya.', 640, 466);
+  ctx.fillText('Catfish • Tilapia • Snakehead • Goldfish • Golden Koi • Lake King', 640, 438);
+  ctx.fillText('Cast farther and fish later in the day for rarer fish. Hook fast for combo bonuses!', 640, 466);
   ctx.textAlign = 'left';
 }
 
@@ -290,23 +300,24 @@ export function drawSummary(ctx, s) {
   ctx.fillStyle = 'rgba(10, 14, 30, 0.72)';
   ctx.fillRect(0, 0, VIEW.width, VIEW.height);
   const x = 340, y = 110, w = 600, h = 420;
-  panel(ctx, x, y, w, h, '🌅 Hari Berakhir — Hasil Memancingmu');
+  panel(ctx, x, y, w, h, '🌅 Day Over — Your Fishing Results');
   ctx.textAlign = 'center';
   ctx.fillStyle = COLORS.text;
   ctx.font = '20px system-ui, sans-serif';
   const rows = [
-    ['Ikan ditangkap', `${s.caughtCount} ekor`],
-    ['Berat total', `${s.totalKg.toFixed(2)} kg`],
-    ['Tangkapan terbesar', s.biggest ? `${s.biggest.name} — ${s.biggest.kg.toFixed(2)} kg` : '—'],
-    ['Ikan terlepas', `${s.lostCount} ekor`],
-    ['Nilai hari ini', `${s.dayValue} koin`],
+    ['Fish caught', `${s.caughtCount}`],
+    ['Total weight', `${s.totalKg.toFixed(2)} kg`],
+    ['Biggest catch', s.biggest ? `${s.biggest.name} — ${s.biggest.kg.toFixed(2)} kg` : '—'],
+    ['Fish lost', `${s.lostCount}`],
+    ['Best perfect-hook combo', `x${s.bestCombo || 0}`],
+    ['Today\'s value', `${s.dayValue} coins`],
   ];
   let yy = y + 78;
   for (const [label, value] of rows) {
     ctx.fillStyle = COLORS.textDim;
     ctx.textAlign = 'left';
     ctx.fillText(label, x + 30, yy);
-    ctx.fillStyle = label === 'Nilai hari ini' ? COLORS.gold : COLORS.text;
+    ctx.fillStyle = label === "Today's value" ? COLORS.gold : COLORS.text;
     ctx.font = 'bold 20px system-ui, sans-serif';
     ctx.textAlign = 'right';
     ctx.fillText(value, x + w - 30, yy);
@@ -316,9 +327,9 @@ export function drawSummary(ctx, s) {
   ctx.fillStyle = COLORS.gold;
   ctx.font = 'bold 30px system-ui, sans-serif';
   ctx.textAlign = 'center';
-  ctx.fillText(`SKOR: ${s.dayValue + s.caughtCount * 5}`, 640, y + h - 58);
+  ctx.fillText(`SCORE: ${s.dayValue + s.caughtCount * 5}`, 640, y + h - 58);
   ctx.fillStyle = COLORS.textDim;
   ctx.font = '16px system-ui, sans-serif';
-  ctx.fillText('Tekan Enter untuk memancing hari berikutnya', 640, y + h - 26);
+  ctx.fillText('Press Enter to fish the next day', 640, y + h - 26);
   ctx.textAlign = 'left';
 }
