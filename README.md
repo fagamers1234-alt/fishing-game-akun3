@@ -10,8 +10,10 @@ Entry for the [make.fun competition "Make the best fishing game"](https://make.f
 plays offline in a desktop browser from static files. Cast from the pier at
 sunset, watch the bobber and the fish shadows, hook the bite in time, then
 fight the fish on the line: hold to reel, keep the tension in the green, and
-don't let the line snap or go slack. Six species swim the lake — Lele, Nila,
-Gabus, Mas Koki, rare Koi Emas, and the legendary Raja Danau. Sell the catch
+don't let the line snap or go slack. Six species swim the lake — Catfish, Tilapia,
+Snakehead, Goldfish, rare Golden Koi, and the legendary Lake King.
+Hook a bite within a blink for a **Perfect Hook**: combos raise each
+catch's value by 25% per streak, and losing a fish breaks the chain. Sell the catch
 in the shop, buy better bait, a stronger rod and a bigger hook, and make the
 day worth as much as you can before sunset ends it.
 
