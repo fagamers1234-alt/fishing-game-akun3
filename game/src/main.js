@@ -50,7 +50,10 @@ const s = {
   bucket: [],
   lostCount: 0,
   biggest: null,
-  hint: 'Klik untuk mulai memancing.',
+  hint: 'Click to start fishing.',
+  combo: 0,
+  bestCombo: 0,
+  biteStartedAt: 0,
   reeling: false,
 };
 
@@ -80,25 +83,33 @@ function castLine() {
   spawnShadows();
   sounds.cast();
   setTimeout(() => sounds.plop(), 350);
-  setHint('Menunggu gigitan… perhatikan pelampung dan bayangan ikan.');
+  setHint('Waiting for a bite… watch the bobber and the fish shadows.');
 }
 
 function startBite() {
   s.state = 'bite';
+  s.biteStartedAt = s.t;
   s.biteAt = s.t + s.biteWindow;
   s.splashes.push({ x: s.bobber.x, y: s.bobber.y, age: 0 });
   sounds.bite();
-  setHint('IKAN MENGGIGIT! Klik sekarang!');
+  setHint('FISH BITING! Click now — fast hooks build your combo!');
 }
 
 function hookFish() {
   const dayProgress = 1 - s.dayLeft / DAY_SECONDS;
   const species = chooseSpecies(rng, s.castPower, s.upgrades.hook, dayProgress);
   const fish = rollFish(rng, species);
+  // Perfect Hook: reacting within 0.35s builds a combo that raises value.
+  const reaction = s.t - s.biteStartedAt;
+  fish.perfect = reaction <= 0.35;
+  s.combo = fish.perfect ? s.combo + 1 : 0;
+  s.bestCombo = Math.max(s.bestCombo, s.combo);
+  fish.combo = s.combo;
+  if (fish.perfect) fish.value = Math.round(fish.value * (1 + 0.25 * s.combo));
   s.fighter = makeFighter(fish, rng);
   s.state = 'fight';
   sounds.hook();
-  setHint(`Terhubung: ${species.name}! Tahan klik untuk menggulung, jaga tali tetap hijau.`);
+  setHint(`${fish.perfect ? '⚡ PERFECT HOOK x' + s.combo + '! ' : ''}Hooked: ${species.name}! Hold click to reel, keep the line in the green.`);
 }
 
 function landFish() {
@@ -113,33 +124,34 @@ function landFish() {
   s.fighter = null;
   s.state = 'caught';
   sounds.catch();
-  setHint(`Dapat ${fish.species.name} ${fish.kg.toFixed(2)} kg! Klik untuk lanjut.`);
+  setHint(`Caught a ${fish.species.name}, ${fish.kg.toFixed(2)} kg! Click to continue.`);
 }
 
 function loseFish(why) {
+  s.combo = 0;
   s.lostCount++;
   s.fighter = null;
   s.state = 'aim';
   if (why === 'snap') {
     sounds.snap();
-    setHint('Tali putus! Ikan besar itu lepas… lempar lagi.');
+    setHint('The line snapped! That big one got away… cast again.');
   } else {
     sounds.escape();
-    setHint('Tali terlalu kendur, ikannya lepas. Lempar lagi.');
+    setHint('Too much slack — the fish slipped off. Cast again.');
   }
 }
 
 function sellAll() {
   if (s.bucket.length === 0) {
     sounds.deny();
-    setHint('Ember kosong — belum ada yang bisa dijual.');
+    setHint('Bucket is empty — nothing to sell yet.');
     return;
   }
   const total = s.bucket.reduce((sum, f) => sum + f.value, 0);
   s.coins += total;
   s.bucket = [];
   sounds.coin();
-  setHint(`Terjual semua: +${total} koin. Koinmu sekarang ${s.coins}.`);
+  setHint(`Sold everything: +${total} coins. You now have ${s.coins}.`);
 }
 
 function buy(key) {
@@ -150,13 +162,13 @@ function buy(key) {
   const price = item.levels[lvl];
   if (s.coins < price) {
     sounds.deny();
-    setHint(`Koin kurang — ${item.name} butuh ${price} koin.`);
+    setHint(`Not enough coins — ${item.name} costs ${price}.`);
     return;
   }
   s.coins -= price;
   s.upgrades[item.id] = lvl + 1;
   sounds.buy();
-  setHint(`${item.name} naik ke level ${lvl + 1}!`);
+  setHint(`${item.name} upgraded to level ${lvl + 1}!`);
 }
 
 function endDay() {
@@ -174,7 +186,7 @@ function nextDay() {
   s.biggest = null;
   s.lostCount = 0;
   s.state = 'aim';
-  setHint('Hari baru! Klik untuk melempar kail.');
+  setHint('A new day! Click to cast.');
 }
 
 // ---- input ----
@@ -182,9 +194,9 @@ function nextDay() {
 const input = makeInput(canvas, {
   press(x, y, key) {
     sounds.unlock();
-    if (s.state === 'menu') { s.state = 'aim'; setHint('Meter kekuatan bergerak sendiri — klik saat di posisi yang kamu mau untuk melempar.'); return; }
+    if (s.state === 'menu') { s.state = 'aim'; setHint('The power meter sweeps on its own — click at the power you want to cast.'); return; }
     if (s.state === 'summary') { nextDay(); return; }
-    if (s.state === 'caught') { s.state = s.dayLeft <= 0 ? 'summary' : 'aim'; if (s.state === 'aim') setHint('Klik untuk melempar lagi.'); return; }
+    if (s.state === 'caught') { s.state = s.dayLeft <= 0 ? 'summary' : 'aim'; if (s.state === 'aim') setHint('Click to cast again.'); return; }
     if (s.state === 'shop') {
       // clicks on a shop row buy that item (panel at x 90..650, rows 84 tall from y 208)
       const rowTops = [208, 292, 376];
@@ -202,14 +214,14 @@ const input = makeInput(canvas, {
     if (s.state === 'aim' || s.state === 'wait') {
       s.returnState = s.state;
       s.state = 'shop';
-      setHint('Toko buka — beli umpan dan peralatan, atau jual tangkapanmu.');
+      setHint('Shop open — buy bait and tackle, or sell your catch.');
     } else if (s.state === 'shop') {
       s.state = s.returnState;
     }
   },
   toggleMute() {
     const muted = sounds.toggleMute();
-    setHint(muted ? 'Suara dimatikan (M untuk menyalakan).' : 'Suara menyala.');
+    setHint(muted ? 'Sound off (M to turn it back on).' : 'Sound on.');
   },
   sellAll() { if (s.state === 'shop') sellAll(); },
   closePanels() { if (s.state === 'shop') s.state = s.returnState; },
@@ -237,7 +249,8 @@ function update(dt) {
     s.state = 'wait';
     const baitLvl = s.upgrades.bait;
     s.biteAt = s.t + range(rng, 2.0, 5.0) / (1 + baitLvl * 0.25);
-    setHint('Terlambat! Ikan pergi… tunggu gigitan berikutnya.');
+    s.combo = 0;
+    setHint('Too slow! The fish left… wait for the next bite.');
   }
   if (s.state === 'fight' && s.fighter) {
     s.reeling = input.holding;
@@ -304,11 +317,11 @@ function render() {
     ctx.fillStyle = COLORS.text;
     ctx.font = 'bold 14px system-ui, sans-serif';
     ctx.textAlign = 'left';
-    ctx.fillText(`Jarak: ${Math.round(s.fighter.distance)} m`, 840, 685);
+    ctx.fillText(`Distance: ${Math.round(s.fighter.distance)} m`, 840, 685);
     ctx.fillStyle = '#222a44';
-    ctx.fillRect(940, 671, 180, 16);
+    ctx.fillRect(975, 671, 140, 16);
     ctx.fillStyle = '#7ddb8a';
-    ctx.fillRect(940, 671, 180 * (1 - s.fighter.distance / 100), 16);
+    ctx.fillRect(975, 671, 140 * (1 - s.fighter.distance / 100), 16);
   }
   for (const sp of s.splashes) splashRings(ctx, sp.x, sp.y, sp.age);
   if (s.state === 'caught') drawCatchCard(ctx, s, s.t);
@@ -337,9 +350,9 @@ function setupShot() {
     s.biteAt = s.t + 999;
     spawnShadows();
     s.caughtCount = 0;
-    setHint('Menunggu gigitan… perhatikan pelampung dan bayangan ikan.');
+    setHint('Waiting for a bite… watch the bobber and the fish shadows.');
   } else if (SHOT === 'fight') {
-    const species = { id: 'koi', name: 'Koi Emas', latin: 'Cyprinus', rarity: 'rare', minKg: 0.8, maxKg: 2.8, coinsPerKg: 26, color: '#d9a441', belly: '#fff3c4', length: 78, fight: 1.4, depth: 0.75, bite: 0.45, blurb: 'Kilau emas di air senja. Langka!' };
+    const species = { id: 'koi', name: 'Golden Koi', latin: 'Cyprinus', rarity: 'rare', minKg: 0.8, maxKg: 2.8, coinsPerKg: 26, color: '#d9a441', belly: '#fff3c4', length: 78, fight: 1.4, depth: 0.75, bite: 0.45, blurb: 'A flash of gold in the dusk water. Rare!' };
     s.state = 'fight';
     s.castPower = 0.8;
     s.bobber = { x: 880, y: 560 };
@@ -351,19 +364,20 @@ function setupShot() {
     s.totalKg = 3.4;
     s.coins = 42;
     s.dayValue = 86;
-    s.log = fakeLog([['Lele', 1.2, 7], ['Nila', 0.8, 6], ['Gabus', 1.9, 19]]);
-    setHint('Terhubung: Koi Emas! Tahan klik untuk menggulung, jaga tali tetap hijau.');
+    s.log = fakeLog([['Catfish', 1.2, 7], ['Tilapia', 0.8, 6], ['Snakehead', 1.9, 19]]);
+    s.combo = 2; s.bestCombo = 2;
+    setHint('⚡ PERFECT HOOK x2! Hooked: Golden Koi! Hold click to reel, keep the line in the green.');
   } else if (SHOT === 'catch') {
-    const species = { id: 'koi', name: 'Koi Emas', latin: 'Cyprinus', rarity: 'rare', minKg: 0.8, maxKg: 2.8, coinsPerKg: 26, color: '#d9a441', belly: '#fff3c4', length: 78, fight: 1.4, depth: 0.75, bite: 0.45, blurb: 'Kilau emas di air senja. Langka!' };
+    const species = { id: 'koi', name: 'Golden Koi', latin: 'Cyprinus', rarity: 'rare', minKg: 0.8, maxKg: 2.8, coinsPerKg: 26, color: '#d9a441', belly: '#fff3c4', length: 78, fight: 1.4, depth: 0.75, bite: 0.45, blurb: 'A flash of gold in the dusk water. Rare!' };
     s.state = 'caught';
-    s.lastCatch = { species, kg: 2.14, value: 56, length: 82 };
+    s.lastCatch = { species, kg: 2.14, value: 84, length: 82, perfect: true, combo: 2 };
     s.caughtCount = 4;
     s.totalKg = 5.5;
     s.coins = 42;
     s.dayValue = 142;
-    s.log = fakeLog([['Lele', 1.2, 7], ['Nila', 0.8, 6], ['Gabus', 1.9, 19], ['Koi Emas', 2.14, 56]]);
-    s.biggest = { name: 'Koi Emas', kg: 2.14 };
-    setHint('Dapat Koi Emas 2.14 kg! Klik untuk lanjut.');
+    s.log = fakeLog([['Catfish', 1.2, 7], ['Tilapia', 0.8, 6], ['Snakehead', 1.9, 19], ['Golden Koi', 2.14, 84]]);
+    s.biggest = { name: 'Golden Koi', kg: 2.14 };
+    setHint('Caught a Golden Koi, 2.14 kg! Click to continue.');
   } else if (SHOT === 'shop') {
     s.state = 'shop';
     s.coins = 128;
@@ -371,16 +385,16 @@ function setupShot() {
     s.caughtCount = 5;
     s.totalKg = 6.1;
     s.dayValue = 168;
-    s.log = fakeLog([['Lele', 1.2, 7], ['Nila', 0.8, 6], ['Gabus', 1.9, 19], ['Koi Emas', 2.14, 56], ['Mas Koki', 0.6, 13]]);
-    setHint('Toko buka — beli umpan dan peralatan, atau jual tangkapanmu.');
+    s.log = fakeLog([['Catfish', 1.2, 7], ['Tilapia', 0.8, 6], ['Snakehead', 1.9, 19], ['Golden Koi', 2.14, 84], ['Goldfish', 0.6, 13]]);
+    setHint('Shop open — buy bait and tackle, or sell your catch.');
   } else if (SHOT === 'end') {
     s.state = 'summary';
     s.caughtCount = 7;
     s.totalKg = 9.3;
     s.dayValue = 214;
     s.lostCount = 2;
-    s.biggest = { name: 'Koi Emas', kg: 2.14 };
-    s.log = fakeLog([['Lele', 1.2, 7], ['Nila', 0.8, 6], ['Gabus', 1.9, 19], ['Koi Emas', 2.14, 56]]);
+    s.biggest = { name: 'Golden Koi', kg: 2.14 };
+    s.log = fakeLog([['Catfish', 1.2, 7], ['Tilapia', 0.8, 6], ['Snakehead', 1.9, 19], ['Golden Koi', 2.14, 84]]);
   }
 }
 
